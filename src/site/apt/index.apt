@@ -23,13 +23,23 @@ The parameter you can use in Query Parameter
 
 Installations
 
-  Add the library as dependency:
+  Add the library as dependency, choosing the release line that matches your runtime:
+
+*---------+------+------------------------------------------------+------------------------------------------------+
+| Release | Java | Persistence / REST API                         | Typical runtimes                               |
+*---------+------+------------------------------------------------+------------------------------------------------+
+| 3.x     | 21+  | Jakarta Persistence 4.0, Jakarta REST 4.0      | Quarkus 4, Hibernate ORM 8, Jakarta EE 12      |
+*---------+------+------------------------------------------------+------------------------------------------------+
+| 2.x     | 11+  | Jakarta Persistence 3.x, Jakarta REST 3.x      | Quarkus 3, Hibernate ORM 6/7, Jakarta EE 9-11  |
+*---------+------+------------------------------------------------+------------------------------------------------+
+| 1.x     | 8+   | JPA 2.x, JAX-RS 2.x (javax)                    | Java EE 8                                      |
+*---------+------+------------------------------------------------+------------------------------------------------+
 
 +------------------------------------------+
 <dependency>
   <groupId>it.osys</groupId>
   <artifactId>jaxrs-odata</artifactId>
-  <version>1.2.0</version>
+  <version>3.0.0</version>
 </dependency>
 +------------------------------------------+
 
@@ -57,7 +67,7 @@ public Collection<Author> getAllAuthors(UriInfo info) {
   QueryOptions queryOptions = QueryOptionsParser.from(info);
   OData<Author> odata = new OData<Author>(Author.class);
   odata.setEntityManager(em);
-  return odata.getAll(queryOptions);
+  return odata.get(queryOptions);
 }
 +------------------------------------------+
 
@@ -114,9 +124,9 @@ public class ResultSet<T> {
 		OData<Author> odata = new OData<Author>(Author.class);
 		odata.setEntityManager(em);
 		ResultSet<Author> resultSet = new ResultSet<>();
-		resultSet.value = odata.getAll(queryOptions);
+		resultSet.value = odata.get(queryOptions);
 		if (queryOptions.count)
-			resultSet.count = odata.countAll(queryOptions);
+			resultSet.count = odata.count(queryOptions);
 		return resultSet;
 	}
 +------------------------------------------+
@@ -134,6 +144,7 @@ mp.openapi.filter=it.osys.jaxrsodata.ODataParamsFilter
   
 +------------------------------------------+
 import java.util.ArrayList;
+import java.util.List;
 
 import org.eclipse.microprofile.openapi.OASFactory;
 import org.eclipse.microprofile.openapi.OASFilter;
@@ -153,13 +164,13 @@ public class ODataParamsFilter implements OASFilter {
       System.out.println("Enrich " + operation.getSummary() + " with OData Parameter");
 
       Schema sInt = OASFactory.createSchema();
-      sInt.setType(Schema.SchemaType.INTEGER);
+      sInt.setType(List.of(Schema.SchemaType.INTEGER));
 
       Schema sBool = OASFactory.createSchema();
-      sBool.setType(Schema.SchemaType.BOOLEAN);
+      sBool.setType(List.of(Schema.SchemaType.BOOLEAN));
 
       Schema sString = OASFactory.createSchema();
-      sString.setType(Schema.SchemaType.STRING);
+      sString.setType(List.of(Schema.SchemaType.STRING));
 
       Parameter top = OASFactory.createParameter();
       top.setName("$top");

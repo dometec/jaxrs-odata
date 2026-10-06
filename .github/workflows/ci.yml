@@ -12,7 +12,7 @@ jobs:
 
     strategy:
       matrix:
-        java: [ '11', '17' ]
+        java: [ '21', '25' ]
 
     name: Java ${{ matrix.java }}
 
@@ -30,7 +30,7 @@ jobs:
         run: mvn -q verify
 
       - name: Upload coverage to Codecov
-        if: matrix.java == '11'
+        if: matrix.java == '21'
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

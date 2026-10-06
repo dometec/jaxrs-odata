@@ -25,24 +25,23 @@ The parameters can be taken directly from an JAX-RS Endpoint using the utility c
 
 # Installations
 
-Add the library as dependency, for Java 8+ and Java EE usa a 1.X.X version:
+Add the library as dependency, choosing the release line that matches your runtime:
+
+| Release | Java | Persistence / REST API | Typical runtimes |
+|---------|------|------------------------|------------------|
+| **3.x** | 21+  | Jakarta Persistence 4.0, Jakarta REST 4.0 (`jakarta.*`) | Quarkus 4, Hibernate ORM 8, Jakarta EE 12 |
+| **2.x** | 11+  | Jakarta Persistence 3.x, Jakarta REST 3.x (`jakarta.*`) | Quarkus 3, Hibernate ORM 6/7, Jakarta EE 9/10/11 |
+| **1.x** | 8+   | JPA 2.x, JAX-RS 2.x (`javax.*`) | Java EE 8 |
 
 ```
 <dependency>
   <groupId>it.osys</groupId>
   <artifactId>jaxrs-odata</artifactId>
-  <version>1.2.11</version>
+  <version>3.0.0</version>
 </dependency>
 ```
 
-For Java 11 and Jakarta EE 9/10 use a 2.x.x version:
-```
-<dependency>
-  <groupId>it.osys</groupId>
-  <artifactId>jaxrs-odata</artifactId>
-  <version>2.2.11</version>
-</dependency>
-```
+The 3.x line is not binary compatible with Jakarta Persistence 3.x (and the 2.x line does not run on Jakarta Persistence 4.0), because the Criteria API changed some method signatures.
 
 # Usage
 
@@ -68,7 +67,7 @@ public Collection<Author> getAllAuthors(UriInfo info) {
   QueryOptions queryOptions = QueryOptionsParser.from(info);
   OData<Author> odata = new OData<Author>(Author.class);
   odata.setEntityManager(em);
-  return odata.getAll(queryOptions);
+  return odata.get(queryOptions);
 }
 ```
 
@@ -94,7 +93,7 @@ Nested paths are supported using the same `field/subfield` syntax accepted by `$
 OData<Author> odata = new OData<Author>(Author.class);
 odata.setEntityManager(em);
 odata.setSearchFields(Arrays.asList("name", "address/city"));
-return odata.getAll(queryOptions);
+return odata.get(queryOptions);
 ```
 
 With the configuration above, a request like:
@@ -112,7 +111,7 @@ Use a bean like this to marshialing the output data:
 ```java
 import java.util.Collection;
 
-import javax.json.bind.annotation.JsonbProperty;
+import jakarta.json.bind.annotation.JsonbProperty;
 
 public class ResultSet<T> {
 
@@ -142,9 +141,9 @@ public ResultSet<Author> authors(UriInfo info) {
 	OData<Author> odata = new OData<Author>(Author.class);
 	odata.setEntityManager(em);
 	ResultSet<Author> resultSet = new ResultSet<>();
-	resultSet.value = odata.getAll(queryOptions);
+	resultSet.value = odata.get(queryOptions);
 	if (queryOptions.count)
-		resultSet.count = odata.countAll(queryOptions);
+		resultSet.count = odata.count(queryOptions);
 	return resultSet;
 }
 ```
@@ -162,6 +161,7 @@ And add this class:
   
 ```java
 import java.util.ArrayList;
+import java.util.List;
 
 import org.eclipse.microprofile.openapi.OASFactory;
 import org.eclipse.microprofile.openapi.OASFilter;
@@ -181,13 +181,13 @@ public class ODataParamsFilter implements OASFilter {
       System.out.println("Enrich " + operation.getSummary() + " with OData Parameter");
 
       Schema sInt = OASFactory.createSchema();
-      sInt.setType(Schema.SchemaType.INTEGER);
+      sInt.setType(List.of(Schema.SchemaType.INTEGER));
 
       Schema sBool = OASFactory.createSchema();
-      sBool.setType(Schema.SchemaType.BOOLEAN);
+      sBool.setType(List.of(Schema.SchemaType.BOOLEAN));
 
       Schema sString = OASFactory.createSchema();
-      sString.setType(Schema.SchemaType.STRING);
+      sString.setType(List.of(Schema.SchemaType.STRING));
 
       Parameter top = OASFactory.createParameter();
       top.setName("$top");

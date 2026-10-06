@@ -8,6 +8,7 @@ import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.AbstractQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
@@ -16,6 +17,7 @@ import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
@@ -143,17 +145,15 @@ public class OData<T> {
 		CriteriaQuery<T> query = cb.createQuery(entityClass);
 		Root<T> root = query.from(entityClass);
 
-		visitorFilter.setCb(cb);
-		visitorFilter.setEntityManager(em);
-		visitorFilter.setRoot(root);
-		visitorFilter.setQuery(query);
-
-		List<Predicate> predicates = new ArrayList<>();
-		if (queryOptions.filter != null && !queryOptions.filter.isEmpty())
-			predicates.add(createWherePredicate(visitorFilter, queryOptions.filter));
-		addSearchPredicate(predicates, cb, root, queryOptions);
+		List<Predicate> predicates = createPredicates(cb, query, root, queryOptions);
+		if (joinsCollection(root)) {
+			// Start over: the collection join would return the same entity once per matching element
+			query = cb.createQuery(entityClass);
+			root = query.from(entityClass);
+			predicates = List.of(createExistsPredicate(cb, query, root, queryOptions));
+		}
 		if (!predicates.isEmpty())
-			query.where(cb.and(predicates.toArray(new Predicate[0])));
+			query.where(cb.and(predicates));
 
 		visitorOrder.setCb(cb);
 		visitorOrder.setRoot(root);
@@ -187,7 +187,33 @@ public class OData<T> {
 		CriteriaQuery<Long> query = cb.createQuery(Long.class);
 		Root<T> root = query.from(entityClass);
 
+		List<Predicate> predicates = createPredicates(cb, query, root, queryOptions);
+		if (joinsCollection(root)) {
+			// Start over: the collection join would count the same entity once per matching element
+			query = cb.createQuery(Long.class);
+			root = query.from(entityClass);
+			predicates = List.of(createExistsPredicate(cb, query, root, queryOptions));
+		}
 		query.select(cb.count(root));
+		if (!predicates.isEmpty())
+			query.where(cb.and(predicates));
+
+		TypedQuery<Long> namedQuery = em.createQuery(query);
+
+		return namedQuery.getSingleResult();
+	}
+
+	/**
+	 * Creates the {@code $filter} and {@code $search} predicates against {@code root}.
+	 *
+	 * @param cb           the criteria builder
+	 * @param query        the query (or subquery) that owns {@code root}
+	 * @param root         the root the predicates refer to
+	 * @param queryOptions the parsed query options
+	 * @return the predicates, empty if there is nothing to filter
+	 */
+	private List<Predicate> createPredicates(CriteriaBuilder cb, AbstractQuery<?> query, Root<T> root,
+			QueryOptions queryOptions) {
 
 		visitorFilter.setCb(cb);
 		visitorFilter.setEntityManager(em);
@@ -198,12 +224,43 @@ public class OData<T> {
 		if (queryOptions.filter != null && !queryOptions.filter.isEmpty())
 			predicates.add(createWherePredicate(visitorFilter, queryOptions.filter));
 		addSearchPredicate(predicates, cb, root, queryOptions);
-		if (!predicates.isEmpty())
-			query.where(cb.and(predicates.toArray(new Predicate[0])));
+		return predicates;
+	}
 
-		TypedQuery<Long> namedQuery = em.createQuery(query);
+	/**
+	 * Creates {@code exists (select 1 from Entity e where e = root and <filter>)}.
+	 *
+	 * <p>Used when the filter navigates a collection: the joins stay inside the
+	 * subquery, so the outer query returns (and counts) every entity once and
+	 * {@code $top}/{@code $skip} paginate over distinct entities.</p>
+	 *
+	 * @param cb           the criteria builder
+	 * @param query        the outer query
+	 * @param root         the outer query root
+	 * @param queryOptions the parsed query options
+	 * @return the {@code exists} predicate
+	 */
+	private Predicate createExistsPredicate(CriteriaBuilder cb, AbstractQuery<?> query, Root<T> root,
+			QueryOptions queryOptions) {
 
-		return namedQuery.getSingleResult();
+		Subquery<Integer> sub = query.subquery(Integer.class);
+		Root<T> subRoot = sub.from(entityClass);
+
+		List<Predicate> predicates = createPredicates(cb, sub, subRoot, queryOptions);
+		predicates.add(cb.equal(subRoot, root));
+		sub.select(cb.literal(1)).where(cb.and(predicates));
+
+		return cb.exists(sub);
+	}
+
+	/**
+	 * Tells whether the filter joined a collection (or map) attribute of the root.
+	 *
+	 * @param root the query root
+	 * @return {@code true} if the query can return the same entity more than once
+	 */
+	private static boolean joinsCollection(Root<?> root) {
+		return root.getJoins().stream().anyMatch(join -> join.getAttribute().isCollection());
 	}
 
 	/**
@@ -305,7 +362,7 @@ public class OData<T> {
 			ors.add(cb.like(cb.lower(path.as(String.class)), pattern, '\\'));
 		}
 
-		return cb.or(ors.toArray(new Predicate[0]));
+		return cb.or(ors);
 	}
 
 	/**
@@ -345,9 +402,10 @@ public class OData<T> {
 							.findFirst();
 					MapJoin join = (MapJoin) opJoin.orElseGet(() -> root.join(attributeName));
 					String f = fieldname[++idx];
-					if (f.equals("key"))
+					// {index} and {element} are the Hibernate-specific aliases accepted by older releases
+					if (f.equals("key") || f.equals("{index}"))
 						path = join.key();
-					else if (f.equals("value"))
+					else if (f.equals("value") || f.equals("{element}"))
 						path = join.value();
 					else
 						throw new FormatExceptionException("Only key or value you can specify in a map filter, got: " + f);

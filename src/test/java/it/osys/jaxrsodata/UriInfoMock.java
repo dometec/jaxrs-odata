@@ -102,6 +102,11 @@ public class UriInfoMock implements UriInfo {
 	}
 
 	@Override
+	public String getMatchedResourceTemplate() {
+		return null;
+	}
+
+	@Override
 	public URI resolve(URI uri) {
 		return null;
 	}

@@ -2,6 +2,7 @@ package it.osys.jaxrsodata;
 
 import java.io.InputStream;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.SQLException;
 
 import jakarta.persistence.EntityManager;
@@ -16,9 +17,6 @@ import org.dbunit.dataset.IDataSet;
 import org.dbunit.dataset.xml.FlatXmlDataSetBuilder;
 import org.dbunit.ext.hsqldb.HsqldbDataTypeFactory;
 import org.dbunit.operation.DatabaseOperation;
-import org.hibernate.HibernateException;
-import org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess;
-import org.hibernate.internal.SessionImpl;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +30,6 @@ public class HSQLDBInitialize extends OData<TestEntity> {
 	protected static IDatabaseConnection connection;
 	protected static IDataSet dataset;
 
-	private static JdbcConnectionAccess jdbcConnectionAccess;
 	private static Connection jdbcConnection;
 
 	public HSQLDBInitialize() {
@@ -40,13 +37,14 @@ public class HSQLDBInitialize extends OData<TestEntity> {
 	}
 
 	@BeforeAll
-	public static void init() throws HibernateException, DatabaseUnitException, SQLException {
+	public static void init() throws DatabaseUnitException, SQLException {
 
 		emf = Persistence.createEntityManagerFactory("test_persistence_unit");
 		em = emf.createEntityManager();
 
-		jdbcConnectionAccess = ((SessionImpl) (em.getDelegate())).getJdbcConnectionAccess();
-		jdbcConnection = jdbcConnectionAccess.obtainConnection();
+		// Separate JDBC connection to the same in-memory database used by the persistence unit
+		jdbcConnection = DriverManager.getConnection("jdbc:hsqldb:mem:testdb", "SA", "");
+		jdbcConnection.setAutoCommit(false);
 		connection = new DatabaseConnection(jdbcConnection);
 		connection.getConfig().setProperty(DatabaseConfig.PROPERTY_DATATYPE_FACTORY, new HsqldbDataTypeFactory());
 
@@ -66,7 +64,7 @@ public class HSQLDBInitialize extends OData<TestEntity> {
 	@AfterAll
 	public static void tearDown() throws SQLException {
 		if (jdbcConnection != null)
-			jdbcConnectionAccess.releaseConnection(jdbcConnection);
+			jdbcConnection.close();
 
 		if (em != null) {
 			em.clear();

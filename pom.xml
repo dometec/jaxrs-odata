@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>it.osys</groupId>
   <artifactId>jaxrs-odata</artifactId>
-  <version>2.4.3-SNAPSHOT</version>
+  <version>3.0.0-SNAPSHOT</version>
   <packaging>jar</packaging>
 
   <name>Simple OData implementation for JAX-RS and JPA</name>
@@ -26,8 +26,14 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.source>11</maven.compiler.source>
-    <maven.compiler.target>${maven.compiler.source}</maven.compiler.target>
+    <maven.compiler.release>21</maven.compiler.release>
+    <antlr4.version>4.13.2</antlr4.version>
+    <jakarta.ws.rs-api.version>4.0.0</jakarta.ws.rs-api.version>
+    <jakarta.persistence-api.version>4.0.0-M7</jakarta.persistence-api.version>
+    <slf4j.version>2.0.18</slf4j.version>
+    <hibernate.version>8.0.0.Beta3</hibernate.version>
+    <junit.version>6.1.3</junit.version>
+    <jacoco.version>0.8.14</jacoco.version>
   </properties>
 
   <distributionManagement>
@@ -78,25 +84,25 @@
       <dependency>
         <groupId>org.antlr</groupId>
         <artifactId>antlr4-runtime</artifactId>
-        <version>4.13.2</version>
+        <version>${antlr4.version}</version>
       </dependency>
 
       <dependency>
         <groupId>jakarta.ws.rs</groupId>
         <artifactId>jakarta.ws.rs-api</artifactId>
-        <version>3.1.0</version>
+        <version>${jakarta.ws.rs-api.version}</version>
       </dependency>
 
       <dependency>
         <groupId>jakarta.persistence</groupId>
         <artifactId>jakarta.persistence-api</artifactId>
-        <version>3.1.0</version>
+        <version>${jakarta.persistence-api.version}</version>
       </dependency>
 
       <dependency>
         <groupId>org.slf4j</groupId>
         <artifactId>slf4j-api</artifactId>
-        <version>2.0.16</version>
+        <version>${slf4j.version}</version>
       </dependency>
 
     </dependencies>
@@ -130,14 +136,14 @@
     <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-simple</artifactId>
-      <version>2.0.16</version>
+      <version>${slf4j.version}</version>
       <scope>test</scope>
     </dependency>
 
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter-engine</artifactId>
-      <version>5.11.4</version>
+      <version>${junit.version}</version>
       <scope>test</scope>
     </dependency>
 
@@ -146,13 +152,6 @@
       <artifactId>hsqldb</artifactId>
       <scope>test</scope>
       <version>2.7.3</version>
-    </dependency>
-
-    <dependency>
-      <groupId>com.mysql</groupId>
-      <artifactId>mysql-connector-j</artifactId>
-      <version>9.1.0</version>
-      <scope>test</scope>
     </dependency>
 
     <dependency>
@@ -172,7 +171,7 @@
     <dependency>
       <groupId>org.hibernate.orm</groupId>
       <artifactId>hibernate-core</artifactId>
-      <version>6.6.4.Final</version>
+      <version>${hibernate.version}</version>
       <scope>test</scope>
     </dependency>
 
@@ -182,7 +181,7 @@
       <artifactId>org.jacoco.agent</artifactId>
       <classifier>runtime</classifier>
       <scope>test</scope>
-      <version>0.8.12</version>
+      <version>${jacoco.version}</version>
     </dependency>
 
   </dependencies>
@@ -267,7 +266,7 @@
         <plugin>
           <groupId>org.antlr</groupId>
           <artifactId>antlr4-maven-plugin</artifactId>
-          <version>4.13.2</version>
+          <version>${antlr4.version}</version>
         </plugin>
         <plugin>
           <artifactId>maven-enforcer-plugin</artifactId>
@@ -276,7 +275,7 @@
         <plugin>
           <groupId>org.jacoco</groupId>
           <artifactId>jacoco-maven-plugin</artifactId>
-          <version>0.8.12</version>
+          <version>${jacoco.version}</version>
         </plugin>
         <plugin>
           <groupId>org.sonatype.central</groupId>
@@ -400,6 +399,9 @@
                 <requireMavenVersion>
                   <version>3.9.0</version>
                 </requireMavenVersion>
+                <requireJavaVersion>
+                  <version>[21,)</version>
+                </requireJavaVersion>
               </rules>
             </configuration>
           </execution>

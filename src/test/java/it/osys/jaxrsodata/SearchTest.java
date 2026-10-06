@@ -27,6 +27,20 @@ public class SearchTest extends HSQLDBInitialize {
 	}
 
 	@Test
+	public void searchOnCollectionFieldReturnsDistinctEntities() {
+		super.setEntityManager(em);
+		this.setSearchFields(List.of("subentities/stringType1"));
+
+		QueryOptions queryOptions = new QueryOptions();
+		queryOptions.search = "app";
+
+		// Entity 1 has three matching sub entities and entity 2 has one
+		List<TestEntity> result = this.get(queryOptions);
+		Assertions.assertEquals(2, result.size());
+		Assertions.assertEquals(2, this.count(queryOptions));
+	}
+
+	@Test
 	public void searchIsCaseInsensitive() {
 		super.setEntityManager(em);
 		this.setSearchFields(List.of("stringType1"));

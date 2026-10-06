@@ -94,6 +94,51 @@ public class FilterTest extends HSQLDBInitialize {
 	}
 
 	@Test
+	public void testCollectionFilterCountsDistinctEntities() {
+		// Entity 1 has three matching sub entities and entity 2 has one: the join yields four rows
+		String filter = "contains(subentities/stringType1, 'app')";
+		Assertions.assertEquals(2, getFilteredResults(filter).size());
+		Assertions.assertEquals(2, getFilteredCount(filter));
+	}
+
+	@Test
+	public void testCollectionFilterPaginatesDistinctEntities() {
+		super.setEntityManager(em);
+		QueryOptions queryOptions = new QueryOptions();
+		queryOptions.filter = "contains(subentities/stringType1, 'app')";
+		queryOptions.orderby = "id asc";
+
+		queryOptions.top = 2;
+		List<TestEntity> firstPage = this.get(queryOptions);
+		Assertions.assertEquals(2, firstPage.size());
+		Assertions.assertEquals(1L, firstPage.get(0).getId().longValue());
+		Assertions.assertEquals(2L, firstPage.get(1).getId().longValue());
+
+		queryOptions.top = 1;
+		queryOptions.skip = 1;
+		List<TestEntity> secondPage = this.get(queryOptions);
+		Assertions.assertEquals(1, secondPage.size());
+		Assertions.assertEquals(2L, secondPage.get(0).getId().longValue());
+	}
+
+	@Test
+	public void testCollectionFilterWithRootFilter() {
+		String filter = "contains(subentities/stringType1, 'app') and stringType1 eq 'app2'";
+		List<TestEntity> result = getFilteredResults(filter);
+		Assertions.assertEquals(1, result.size());
+		Assertions.assertEquals(2L, result.get(0).getId().longValue());
+		Assertions.assertEquals(1, getFilteredCount(filter));
+	}
+
+	@Test
+	public void testMapFilterCountsDistinctEntities() {
+		// Entity 1 has three names containing "Appli": one row per name without deduplication
+		String filter = "contains(name/{element}, 'Appli')";
+		Assertions.assertEquals(2, getFilteredResults(filter).size());
+		Assertions.assertEquals(2, getFilteredCount(filter));
+	}
+
+	@Test
 	public void getFieldANDStrings() {
 		String filter = "stringType1 eq 'app1' and stringType4 eq 'token'";
 		List<TestEntity> result = getFilteredResults(filter);
