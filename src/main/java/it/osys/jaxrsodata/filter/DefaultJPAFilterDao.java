@@ -1,5 +1,10 @@
 package it.osys.jaxrsodata.filter;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -14,6 +19,7 @@ import jakarta.persistence.criteria.CriteriaBuilder.In;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.metamodel.EntityType;
 
 import it.osys.jaxrsodata.OData;
 import it.osys.jaxrsodata.antlr4.ODataFilterParser.ExprContext;
@@ -226,8 +232,99 @@ public class DefaultJPAFilterDao<T> {
 			return value;
 		}
 
-		return em.getReference(javaType, value);
+		// A relation to another entity: compare against a reference built from
+		// the identifier.
+		if (isEntity(javaType))
+			return em.getReference(javaType, value);
 
+		// A value object (e.g. an @Embeddable used as @EmbeddedId or @Embedded):
+		// build an instance from the literal, Hibernate compares its columns.
+		return toValueObject(javaType, value);
+
+	}
+
+	/**
+	 * Tells whether the given type is a managed entity of the persistence unit.
+	 *
+	 * @param javaType the type to check
+	 * @return true if the type is an entity
+	 */
+	private boolean isEntity(Class<?> javaType) {
+		for (EntityType<?> entity : em.getMetamodel().getEntities()) {
+			if (entity.getJavaType().equals(javaType))
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Builds a value object from the filter literal using, in this order, a
+	 * public static {@code of(String)}, a public static {@code valueOf(String)}
+	 * or a public constructor {@code (String)}.
+	 *
+	 * @param javaType the value object type
+	 * @param value the filter literal
+	 * @return the value object
+	 * @throws FormatExceptionException if the type cannot be built from a
+	 *         String or rejects the value
+	 */
+	private Object toValueObject(Class<?> javaType, String value) {
+
+		Executable factory = findStringFactory(javaType);
+		if (factory == null)
+			throw new FormatExceptionException("Cannot filter field '" + field + "' by value: type " + javaType.getName()
+					+ " is not an entity and has no public static of(String), valueOf(String) or public constructor (String)");
+
+		try {
+			if (factory instanceof Method method)
+				return method.invoke(null, value);
+			return ((Constructor<?>) factory).newInstance(value);
+		} catch (InvocationTargetException e) {
+			Throwable cause = e.getCause() != null ? e.getCause() : e;
+			throw new FormatExceptionException("Invalid value '" + value + "' for field '" + field + "' of type " + javaType.getName()
+					+ ": " + cause.getMessage(), cause);
+		} catch (ReflectiveOperationException e) {
+			throw new FormatExceptionException("Cannot build type " + javaType.getName() + " for field '" + field + "' from value '"
+					+ value + "': " + e.getMessage(), e);
+		}
+	}
+
+	/**
+	 * Finds how to build the given type from a String.
+	 *
+	 * @param type the value object type
+	 * @return the factory method or constructor, or null if there is none
+	 */
+	private static Executable findStringFactory(Class<?> type) {
+		Method of = findStaticFactory(type, "of");
+		if (of != null)
+			return of;
+		Method valueOf = findStaticFactory(type, "valueOf");
+		if (valueOf != null)
+			return valueOf;
+		try {
+			return type.getConstructor(String.class);
+		} catch (NoSuchMethodException e) {
+			return null;
+		}
+	}
+
+	/**
+	 * Finds a public static method {@code name(String)} returning the given type.
+	 *
+	 * @param type the value object type
+	 * @param name the method name
+	 * @return the method, or null if there is none
+	 */
+	private static Method findStaticFactory(Class<?> type, String name) {
+		try {
+			Method method = type.getMethod(name, String.class);
+			if (Modifier.isStatic(method.getModifiers()) && type.isAssignableFrom(method.getReturnType()))
+				return method;
+		} catch (NoSuchMethodException e) {
+			// not available
+		}
+		return null;
 	}
 
 	/**

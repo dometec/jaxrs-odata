@@ -102,6 +102,16 @@ With the configuration above, a request like:
 
 returns the authors whose `name` or `address/city` contains "Adriano".
 
+## Filtering on value objects
+
+`eq`, `ne` and `in` also work on fields whose type is a value object, such as an `@Embeddable` used as `@EmbeddedId` or `@Embedded`, e.g. `$filter=duid eq 'SimulA001'` or `$filter=duid in ('SimulA001', 'SimulA002')`. The literal is turned into an instance of the field type using, in this order:
+
+1. a public static `of(String)` method;
+2. a public static `valueOf(String)` method returning the field type;
+3. a public constructor taking a `String`.
+
+A field whose type is an entity (a relation) is still compared through `EntityManager.getReference(type, id)`. If the type has none of the above, or the factory rejects the value, the filter throws `FormatExceptionException`, which the application can map to `400 Bad Request`.
+
 # Other suggestions
 
 ## Output compliant to OData Specification

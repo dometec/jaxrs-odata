@@ -12,6 +12,10 @@
     <class>it.osys.jaxrsodata.entity.Language</class>
     <class>it.osys.jaxrsodata.entity.InternalDate</class>
     <class>it.osys.jaxrsodata.entity.TestEmbeddedEntity</class>
+    <class>it.osys.jaxrsodata.entity.TestDevice</class>
+    <class>it.osys.jaxrsodata.entity.DeviceCode</class>
+    <class>it.osys.jaxrsodata.entity.SerialNumber</class>
+    <class>it.osys.jaxrsodata.entity.FirmwareVersion</class>
     <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
     <properties>

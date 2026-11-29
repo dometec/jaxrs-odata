@@ -24,6 +24,14 @@
   <test_entity id="4" string_type_1="app24" string_type_2="DISTRIBUTION_NAME_UP" string_type_3="string1" string_type_4="token2" boolfield="false"
     insert_date="2019-11-01 12:00:00" last_update="2019-12-01 12:00:00" localtime_type="19:00:00" localdate_type="2018-01-02" enum_type="Enum3" city="citta25" version="4" />
 
+  <test_device code="DEV-A001" serial_number="SN-100" firmware="1.0" label="alarm panel north" owner="1" />
+
+  <test_device code="DEV-A002" serial_number="SN-200" firmware="2.0" label="alarm panel south" owner="1" />
+
+  <test_device code="DEV-B001" firmware="2.0" label="keypad" owner="2" />
+
+  <test_device code="DEV-B002" serial_number="SN-300" label="siren" />
+
   <entity_names entity_id="1" name="Application one translator" langcode="EN" />
 
   <entity_names entity_id="1" name="Applicazione uno traduttore" langcode="IT" />
