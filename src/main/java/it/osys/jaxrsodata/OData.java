@@ -29,7 +29,7 @@ import it.osys.jaxrsodata.antlr4.ODataFilterParser;
 import it.osys.jaxrsodata.antlr4.ODataFilterParser.ExprContext;
 import it.osys.jaxrsodata.antlr4.ODataOrderByLexer;
 import it.osys.jaxrsodata.antlr4.ODataOrderByParser;
-import it.osys.jaxrsodata.exceptions.FormatExceptionException;
+import it.osys.jaxrsodata.exceptions.FormatException;
 import it.osys.jaxrsodata.filter.DefaultJPAFilterVisitor;
 import it.osys.jaxrsodata.filter.JPAFilterVisitor;
 import it.osys.jaxrsodata.orderby.DefaultJPAOrderVisitor;
@@ -408,7 +408,7 @@ public class OData<T> {
 					else if (f.equals("value") || f.equals("{element}"))
 						path = join.value();
 					else
-						throw new FormatExceptionException("Only key or value you can specify in a map filter, got: " + f);
+						throw new FormatException("Only key or value you can specify in a map filter, got: " + f);
 
 				}
 			}

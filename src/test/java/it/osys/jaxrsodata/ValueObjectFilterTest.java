@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import it.osys.jaxrsodata.entity.TestDevice;
 import it.osys.jaxrsodata.entity.TestEmbeddedEntity;
-import it.osys.jaxrsodata.exceptions.FormatExceptionException;
+import it.osys.jaxrsodata.exceptions.FormatException;
 
 /**
  * Filters on fields whose type is a value object ({@code @EmbeddedId} /
@@ -116,7 +116,7 @@ public class ValueObjectFilterTest extends HSQLDBInitialize {
 
 	@Test
 	public void eqOnTypeWithoutStringFactoryIsInvalidRequest() {
-		FormatExceptionException e = Assertions.assertThrows(FormatExceptionException.class, () -> testEntities("address eq 'via Roma'"));
+		FormatException e = Assertions.assertThrows(FormatException.class, () -> testEntities("address eq 'via Roma'"));
 		Assertions.assertTrue(e.getMessage().contains("'address'"), e.getMessage());
 		Assertions.assertTrue(e.getMessage().contains(TestEmbeddedEntity.class.getName()), e.getMessage());
 		Assertions.assertFalse(e.getMessage().contains("Unknown entity type"), e.getMessage());
@@ -124,14 +124,14 @@ public class ValueObjectFilterTest extends HSQLDBInitialize {
 
 	@Test
 	public void inOnTypeWithoutStringFactoryIsInvalidRequest() {
-		FormatExceptionException e = Assertions.assertThrows(FormatExceptionException.class,
+		FormatException e = Assertions.assertThrows(FormatException.class,
 				() -> testEntities("address in ('via Roma', 'via Milano')"));
 		Assertions.assertTrue(e.getMessage().contains("'address'"), e.getMessage());
 	}
 
 	@Test
 	public void valueRejectedByConstructorIsInvalidRequest() {
-		FormatExceptionException e = Assertions.assertThrows(FormatExceptionException.class, () -> devices("serial eq 'not valid!'"));
+		FormatException e = Assertions.assertThrows(FormatException.class, () -> devices("serial eq 'not valid!'"));
 		Assertions.assertTrue(e.getMessage().contains("'serial'"), e.getMessage());
 		Assertions.assertTrue(e.getMessage().contains("SerialNumber"), e.getMessage());
 		Assertions.assertInstanceOf(IllegalArgumentException.class, e.getCause());

@@ -23,7 +23,7 @@ import jakarta.persistence.metamodel.EntityType;
 
 import it.osys.jaxrsodata.OData;
 import it.osys.jaxrsodata.antlr4.ODataFilterParser.ExprContext;
-import it.osys.jaxrsodata.exceptions.FormatExceptionException;
+import it.osys.jaxrsodata.exceptions.FormatException;
 
 /**
  * The Class DefaultJPAFilterDao.
@@ -126,7 +126,7 @@ public class DefaultJPAFilterDao<T> {
 				rawValues.addAll(this.context.NUMBER().stream().map(t -> t.getText()).collect(Collectors.toSet()));
 			}
 			if (rawValues.isEmpty())
-				throw new FormatExceptionException("IN operator requires at least one value: " + context.getText());
+				throw new FormatException("IN operator requires at least one value: " + context.getText());
 
 			Path<Object> path = OData.getPathFromField(this.root, this.field.toString());
 			this.value = rawValues.stream().map(v -> convValueToFieldType(path, v)).collect(Collectors.toSet());
@@ -134,7 +134,7 @@ public class DefaultJPAFilterDao<T> {
 		}
 
 		if (this.context.getChild(0) == null)
-			throw new FormatExceptionException("Unsupported filter expression: " + context.getText());
+			throw new FormatException("Unsupported filter expression: " + context.getText());
 		this.field = this.context.getChild(0).getText();
 
 		Path<Object> path = OData.getPathFromField(this.root, this.field.toString());
@@ -169,7 +169,7 @@ public class DefaultJPAFilterDao<T> {
 			return;
 		}
 
-		throw new FormatExceptionException("Unsupported filter expression: " + context.getText());
+		throw new FormatException("Unsupported filter expression: " + context.getText());
 	}
 
 	private static String unquote(String s) {
@@ -265,14 +265,14 @@ public class DefaultJPAFilterDao<T> {
 	 * @param javaType the value object type
 	 * @param value the filter literal
 	 * @return the value object
-	 * @throws FormatExceptionException if the type cannot be built from a
+	 * @throws FormatException if the type cannot be built from a
 	 *         String or rejects the value
 	 */
 	private Object toValueObject(Class<?> javaType, String value) {
 
 		Executable factory = findStringFactory(javaType);
 		if (factory == null)
-			throw new FormatExceptionException("Cannot filter field '" + field + "' by value: type " + javaType.getName()
+			throw new FormatException("Cannot filter field '" + field + "' by value: type " + javaType.getName()
 					+ " is not an entity and has no public static of(String), valueOf(String) or public constructor (String)");
 
 		try {
@@ -281,10 +281,10 @@ public class DefaultJPAFilterDao<T> {
 			return ((Constructor<?>) factory).newInstance(value);
 		} catch (InvocationTargetException e) {
 			Throwable cause = e.getCause() != null ? e.getCause() : e;
-			throw new FormatExceptionException("Invalid value '" + value + "' for field '" + field + "' of type " + javaType.getName()
+			throw new FormatException("Invalid value '" + value + "' for field '" + field + "' of type " + javaType.getName()
 					+ ": " + cause.getMessage(), cause);
 		} catch (ReflectiveOperationException e) {
-			throw new FormatExceptionException("Cannot build type " + javaType.getName() + " for field '" + field + "' from value '"
+			throw new FormatException("Cannot build type " + javaType.getName() + " for field '" + field + "' from value '"
 					+ value + "': " + e.getMessage(), e);
 		}
 	}

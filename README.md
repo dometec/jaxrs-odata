@@ -110,7 +110,7 @@ returns the authors whose `name` or `address/city` contains "Adriano".
 2. a public static `valueOf(String)` method returning the field type;
 3. a public constructor taking a `String`.
 
-A field whose type is an entity (a relation) is still compared through `EntityManager.getReference(type, id)`. If the type has none of the above, or the factory rejects the value, the filter throws `FormatExceptionException`, which the application can map to `400 Bad Request`.
+A field whose type is an entity (a relation) is still compared through `EntityManager.getReference(type, id)`. If the type has none of the above, or the factory rejects the value, the filter throws `FormatException`, which the application can map to `400 Bad Request`.
 
 # Other suggestions
 

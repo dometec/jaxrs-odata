@@ -14,7 +14,7 @@ import jakarta.persistence.metamodel.ManagedType;
 import it.osys.jaxrsodata.OData;
 import it.osys.jaxrsodata.antlr4.ODataFilterParser;
 import it.osys.jaxrsodata.antlr4.ODataFilterParser.ExprContext;
-import it.osys.jaxrsodata.exceptions.FormatExceptionException;
+import it.osys.jaxrsodata.exceptions.FormatException;
 
 /**
  * The Class DefaultJPAFilterVisitor.
@@ -120,7 +120,7 @@ public class DefaultJPAFilterVisitor<T> implements JPAFilterVisitor<T> {
 		if (predicate != null)
 			return predicate;
 
-		throw new FormatExceptionException("Unsupported or invalid filter expression: " + context.getText());
+		throw new FormatException("Unsupported or invalid filter expression: " + context.getText());
 	}
 
 	/**
@@ -173,7 +173,7 @@ public class DefaultJPAFilterVisitor<T> implements JPAFilterVisitor<T> {
 			if (et.getName().equals(entityName))
 				return et.getJavaType();
 		}
-		throw new FormatExceptionException("Unknown entity in subquery: " + entityName);
+		throw new FormatException("Unknown entity in subquery: " + entityName);
 	}
 
 	/**

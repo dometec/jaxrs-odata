@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import it.osys.jaxrsodata.entity.TestEntity;
 import it.osys.jaxrsodata.entity.enums.TestEnumEntity;
-import it.osys.jaxrsodata.exceptions.FormatExceptionException;
+import it.osys.jaxrsodata.exceptions.FormatException;
 import it.osys.jaxrsodata.filter.DefaultJPAFilterVisitor;
 
 public class FilterTest extends HSQLDBInitialize {
@@ -761,8 +761,8 @@ public class FilterTest extends HSQLDBInitialize {
 	public void subqueryInUnknownEntity() {
 		// An unknown entity name in the subquery must be rejected.
 		String filter = "id in (select parent/id from NonExistentEntity)";
-		Assertions.assertThrows(FormatExceptionException.class, () -> getFilteredResults(filter));
-		Assertions.assertThrows(FormatExceptionException.class, () -> getFilteredCount(filter));
+		Assertions.assertThrows(FormatException.class, () -> getFilteredResults(filter));
+		Assertions.assertThrows(FormatException.class, () -> getFilteredCount(filter));
 	}
 
 	@Test
