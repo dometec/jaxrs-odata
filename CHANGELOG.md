@@ -2,9 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-11-29
 
 First release of the 3.x line, for Quarkus 4 / Hibernate ORM 8. Use 2.x on Jakarta Persistence 3.x (Quarkus 3, Hibernate ORM 6/7).
+
+Built against the same API versions as Quarkus 4.0.1: Jakarta Persistence 4.0.0-M8 and Jakarta REST 4.0.0 (both `provided`), tested with Hibernate ORM 8.0.0.CR2.
 
 ### Breaking changes
 
