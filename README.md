@@ -43,6 +43,8 @@ Add the library as dependency, choosing the release line that matches your runti
 
 The 3.x line is not binary compatible with Jakarta Persistence 3.x (and the 2.x line does not run on Jakarta Persistence 4.0), because the Criteria API changed some method signatures.
 
+See the [CHANGELOG](CHANGELOG.md) for what changed in each release, including the breaking changes of 3.0.0.
+
 # Usage
 
 In the code, create an instance of OData class passing the Entity Bean Class. Set the Entity Manager and call <getAll> method or the <count> method passing the QueryOptions.
