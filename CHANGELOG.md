@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `OData.createFilterPredicate(cb, query, root, queryOptions)` and `OData.createOrderBy(cb, root, queryOptions)` build the `$filter`/`$search` predicate and the `$orderby` sort orders against a query you create, so you can combine them with your own criteria. See [Combining OData options with your own criteria](README.md#combining-odata-options-with-your-own-criteria).
+
 ## [3.0.0] - 2026-11-29
 
 First release of the 3.x line, for Quarkus 4 / Hibernate ORM 8. Use 2.x on Jakarta Persistence 3.x (Quarkus 3, Hibernate ORM 6/7).
@@ -31,5 +37,6 @@ Built against the same API versions as Quarkus 4.0.1: Jakarta Persistence 4.0.0-
 
 See the [GitHub releases and tags](https://github.com/dometec/jaxrs-odata/tags).
 
-[3.0.0]: https://github.com/dometec/jaxrs-odata/compare/jaxrs-odata-2.4.2...HEAD
+[Unreleased]: https://github.com/dometec/jaxrs-odata/compare/jaxrs-odata-3.0.0...HEAD
+[3.0.0]: https://github.com/dometec/jaxrs-odata/compare/jaxrs-odata-2.4.2...jaxrs-odata-3.0.0
 [2.4.2]: https://github.com/dometec/jaxrs-odata/tree/jaxrs-odata-2.4.2

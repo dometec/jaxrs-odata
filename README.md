@@ -114,6 +114,29 @@ returns the authors whose `name` or `address/city` contains "Adriano".
 
 A field whose type is an entity (a relation) is still compared through `EntityManager.getReference(type, id)`. If the type has none of the above, or the factory rejects the value, the filter throws `FormatException`, which the application can map to `400 Bad Request`.
 
+## Combining OData options with your own criteria
+
+`get()` and `count()` build the whole query. To add criteria that OData cannot express, such as a geographic distance, build the query yourself and ask `OData` for the `$filter`/`$search` predicate and the `$orderby` sort orders:
+
+```java
+CriteriaBuilder cb = em.getCriteriaBuilder();
+CriteriaQuery<Shop> query = cb.createQuery(Shop.class);
+Root<Shop> root = query.from(Shop.class);
+
+List<Predicate> where = new ArrayList<>();
+odata.createFilterPredicate(cb, query, root, queryOptions).ifPresent(where::add);
+where.add(cb.le(distance(cb, root, lat, lon), maxKm));
+query.where(cb.and(where));
+query.orderBy(odata.createOrderBy(cb, root, queryOptions));
+
+List<Shop> shops = em.createQuery(query)
+		.setFirstResult(queryOptions.skip)
+		.setMaxResults(queryOptions.top)
+		.getResultList();
+```
+
+The predicate refers to the `root` you pass, so use it only in that query. When the filter navigates a collection, the predicate is an `exists` subquery and your root gets no join, so each entity is returned once. The entity manager must be set on `OData` first.
+
 # Other suggestions
 
 ## Output compliant to OData Specification
