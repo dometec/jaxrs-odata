@@ -145,21 +145,11 @@ public class OData<T> {
 		CriteriaQuery<T> query = cb.createQuery(entityClass);
 		Root<T> root = query.from(entityClass);
 
-		List<Predicate> predicates = createPredicates(cb, query, root, queryOptions);
-		if (joinsCollection(root)) {
-			// Start over: the collection join would return the same entity once per matching element
-			query = cb.createQuery(entityClass);
-			root = query.from(entityClass);
-			predicates = List.of(createExistsPredicate(cb, query, root, queryOptions));
-		}
-		if (!predicates.isEmpty())
-			query.where(cb.and(predicates));
+		createFilterPredicate(cb, query, root, queryOptions).ifPresent(query::where);
 
-		visitorOrder.setCb(cb);
-		visitorOrder.setRoot(root);
-
-		if (queryOptions.orderby != null && !queryOptions.orderby.isEmpty())
-			query.orderBy(createOrderPredicate(visitorOrder, queryOptions.orderby));
+		List<Order> orders = createOrderBy(cb, root, queryOptions);
+		if (!orders.isEmpty())
+			query.orderBy(orders);
 
 		TypedQuery<T> namedQuery = em.createQuery(query);
 		int skip = Math.max(0, queryOptions.skip);
@@ -187,20 +177,94 @@ public class OData<T> {
 		CriteriaQuery<Long> query = cb.createQuery(Long.class);
 		Root<T> root = query.from(entityClass);
 
-		List<Predicate> predicates = createPredicates(cb, query, root, queryOptions);
-		if (joinsCollection(root)) {
-			// Start over: the collection join would count the same entity once per matching element
-			query = cb.createQuery(Long.class);
-			root = query.from(entityClass);
-			predicates = List.of(createExistsPredicate(cb, query, root, queryOptions));
-		}
 		query.select(cb.count(root));
-		if (!predicates.isEmpty())
-			query.where(cb.and(predicates));
+		createFilterPredicate(cb, query, root, queryOptions).ifPresent(query::where);
 
 		TypedQuery<Long> namedQuery = em.createQuery(query);
 
 		return namedQuery.getSingleResult();
+	}
+
+	/**
+	 * Creates the {@code $filter} and {@code $search} predicate against a query
+	 * built by the caller.
+	 *
+	 * <p>Use it to combine the OData options with your own criteria, for example
+	 * a geographic restriction:</p>
+	 *
+	 * <pre>{@code
+	 * CriteriaBuilder cb = em.getCriteriaBuilder();
+	 * CriteriaQuery<Shop> query = cb.createQuery(Shop.class);
+	 * Root<Shop> root = query.from(Shop.class);
+	 *
+	 * List<Predicate> where = new ArrayList<>();
+	 * odata.createFilterPredicate(cb, query, root, queryOptions).ifPresent(where::add);
+	 * where.add(myDistancePredicate(cb, root));
+	 * query.where(cb.and(where));
+	 * query.orderBy(odata.createOrderBy(cb, root, queryOptions));
+	 * }</pre>
+	 *
+	 * <p>The predicate refers to {@code root}, so use it only in {@code query}.
+	 * When the filter navigates a collection (e.g.
+	 * {@code subentities/name eq 'x'}), the predicate is an {@code exists}
+	 * subquery and {@code root} gets no join, so the query still returns each
+	 * entity once.</p>
+	 *
+	 * <p>The {@link #setEntityManager(EntityManager) entity manager} must be set,
+	 * because the filter visitor uses it to resolve entity types.</p>
+	 *
+	 * @param cb           the criteria builder
+	 * @param query        the query (or subquery) that owns {@code root}
+	 * @param root         the root of the entity class of this {@code OData}
+	 * @param queryOptions the parsed query options
+	 * @return the predicate, empty when there is neither {@code $filter} nor
+	 *         {@code $search}
+	 * @throws IllegalArgumentException if an argument is {@code null}
+	 * @throws it.osys.jaxrsodata.exceptions.FormatException if the filter is not valid
+	 */
+	public Optional<Predicate> createFilterPredicate(CriteriaBuilder cb, AbstractQuery<?> query, Root<T> root,
+			QueryOptions queryOptions) {
+		if (cb == null || query == null || root == null || queryOptions == null)
+			throw new IllegalArgumentException("cb, query, root and queryOptions must not be null");
+
+		// Build the predicates in a subquery first: if they join a collection, keep the
+		// joins there, otherwise the query would return an entity once per matching element
+		Subquery<Integer> sub = query.subquery(Integer.class);
+		Root<T> subRoot = sub.from(entityClass);
+		List<Predicate> predicates = createPredicates(cb, sub, subRoot, queryOptions);
+
+		if (predicates.isEmpty())
+			return Optional.empty();
+
+		if (joinsCollection(subRoot)) {
+			predicates.add(cb.equal(subRoot, root));
+			sub.select(cb.literal(1)).where(cb.and(predicates));
+			return Optional.of(cb.exists(sub));
+		}
+
+		return Optional.of(cb.and(createPredicates(cb, query, root, queryOptions)));
+	}
+
+	/**
+	 * Creates the {@code $orderby} sort orders against a query built by the
+	 * caller. See {@link #createFilterPredicate} for an example.
+	 *
+	 * @param cb           the criteria builder
+	 * @param root         the root of the entity class of this {@code OData}
+	 * @param queryOptions the parsed query options
+	 * @return the sort orders, empty when there is no {@code $orderby}
+	 * @throws IllegalArgumentException if an argument is {@code null}
+	 */
+	public List<Order> createOrderBy(CriteriaBuilder cb, Root<T> root, QueryOptions queryOptions) {
+		if (cb == null || root == null || queryOptions == null)
+			throw new IllegalArgumentException("cb, root and queryOptions must not be null");
+
+		if (queryOptions.orderby == null || queryOptions.orderby.isEmpty())
+			return new ArrayList<>();
+
+		visitorOrder.setCb(cb);
+		visitorOrder.setRoot(root);
+		return createOrderPredicate(visitorOrder, queryOptions.orderby);
 	}
 
 	/**
@@ -225,32 +289,6 @@ public class OData<T> {
 			predicates.add(createWherePredicate(visitorFilter, queryOptions.filter));
 		addSearchPredicate(predicates, cb, root, queryOptions);
 		return predicates;
-	}
-
-	/**
-	 * Creates {@code exists (select 1 from Entity e where e = root and <filter>)}.
-	 *
-	 * <p>Used when the filter navigates a collection: the joins stay inside the
-	 * subquery, so the outer query returns (and counts) every entity once and
-	 * {@code $top}/{@code $skip} paginate over distinct entities.</p>
-	 *
-	 * @param cb           the criteria builder
-	 * @param query        the outer query
-	 * @param root         the outer query root
-	 * @param queryOptions the parsed query options
-	 * @return the {@code exists} predicate
-	 */
-	private Predicate createExistsPredicate(CriteriaBuilder cb, AbstractQuery<?> query, Root<T> root,
-			QueryOptions queryOptions) {
-
-		Subquery<Integer> sub = query.subquery(Integer.class);
-		Root<T> subRoot = sub.from(entityClass);
-
-		List<Predicate> predicates = createPredicates(cb, sub, subRoot, queryOptions);
-		predicates.add(cb.equal(subRoot, root));
-		sub.select(cb.literal(1)).where(cb.and(predicates));
-
-		return cb.exists(sub);
 	}
 
 	/**
